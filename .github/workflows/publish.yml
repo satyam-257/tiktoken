@@ -1,0 +1,36 @@
+name: Publish to PyPI
+
+on:
+  release:
+    types: [published]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  publish:
+    name: Publish release to PyPI
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      id-token: write  # Required for Trusted Publishing (OIDC)
+
+    steps:
+      - name: Download built artifacts
+        uses: actions/download-artifact@669402c0197c62d56ed242535695e8a8c79da2ea # v4
+        with:
+          name: cibw-wheels
+          path: ./dist
+
+      - name: Verify artifacts exist
+        run: |
+          ls -la ./dist/
+          test -n "$(find ./dist -name '*.whl' -o -name '*.tar.gz')"
+
+      - name: Publish to PyPI
+        uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          skip-existing: true
+          print_hash: true
